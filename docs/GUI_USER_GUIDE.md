@@ -1,4 +1,4 @@
-# Duplicate Pair Cleaner 3.5.0 — Windows Desktop User Guide
+# Duplicate Pair Cleaner 3.5.1 — Windows Desktop User Guide
 
 **Project:** https://github.com/DimitrisLai/Duplicate-Pair-Cleaner  
 **Author:** DimitrisLai  
@@ -6,7 +6,7 @@
 **Platforms:** Windows 10 and Windows 11 (portable Windows EXE); Python 3.10+ (source version).
 
 ## 1. Start the new GUI
-Download the `Duplicate-Pair-Cleaner-v3.5.0-Windows-Portable.zip` asset from GitHub Releases. Extract **all** files to a directory and double-click `DuplicatePairCleaner.exe` inside `DuplicatePairCleaner`. Do not run the executable from inside the ZIP. Windows SmartScreen may warn about unsigned open-source executables; inspect the published source and build workflow before permitting any program to run. The app does not require you to install Python separately.
+Download the `Duplicate-Pair-Cleaner-v3.5.1-Windows-Portable.zip` asset from GitHub Releases. Extract **all** files to a directory and double-click `DuplicatePairCleaner.exe` inside `DuplicatePairCleaner`. Do not run the executable from inside the ZIP. Windows SmartScreen may warn about unsigned open-source executables; inspect the published source and build workflow before permitting any program to run. The app does not require you to install Python separately.
 
 For the source version, install Python 3.10+ with Tkinter and run `python gui_app.py`. The original command-line interface remains available as `file_pair_cleaner.py`.
 
@@ -20,7 +20,7 @@ Click **Browse folder** or type an absolute folder path. Select a preset (MP3/LR
 Use the **Appearance** dropdown at the top-right of the application. **Light** keeps the original light panels; **Dark** uses near-black panels and high-contrast text; **System** follows your Windows app-color preference (Windows Settings > Personalization > Colors). The selection is stored in your local user settings folder and remembered after reopening the program. Changing appearance does **not** restart a scan, clear the preview, or change your files. When System is selected, the app periodically checks for Windows light/dark setting changes. If saving your preference fails, the theme still changes for the current session.
 
 ## 5. Cancel a long scan
-During Scan & preview, click **Cancel scan** to stop safely. Cancellation checks run throughout enumeration and group planning; partial scan results are discarded. The app never applies changes while scanning. If you close during a scan, confirm cancellation and the window closes after the scan worker stops. **Apply cleanup remains non-cancellable** after confirmation to preserve transactional rollback guarantees.
+During Scan & preview, click **Cancel scan** to stop safely. Cancellation checks run throughout enumeration and group planning; partial scan results are discarded. The app never applies changes while scanning. If you close during a scan, confirm cancellation and the window closes after the scan worker stops. **Apply cleanup remains non-cancellable** after confirmation while the app is moving files.
 
 ## 6. Scan and review
 Click **Scan & preview**. This does not modify your files. The four summary tiles show affected groups, proposed backup moves, renames, and warnings. Click a row to see each original file and what will happen to it. Filter to groups with/without a companion or search by filename. **Export report** saves the complete, unfiltered preview to a UTF-8 text file.
@@ -57,6 +57,8 @@ There is **no permanent-delete option** in the GUI. The original command-line sc
 ## 10. Backups and recovery
 Successful cleanups leave a folder named `_File_Pair_Cleaner_Backup_<timestamp>` within the scanned directory. Extra files are under `duplicates/` and `manifest.json` lists original and final paths. Click **Open last backup** to inspect it. Restoration is a manual process: inspect the manifest, check that the original name isn't occupied, and copy backed-up files back to their original paths. Keep your own independent backup for important files. Rollback is attempted on errors; unexpected loss of power or unusual filesystem failures may still require manual recovery.
 
+If rollback is incomplete, keep the dated backup shown in the error. Check both `duplicates/` and `temporary/` before retrying. An interrupted run may have no manifest. Avoid overwriting files when recovering.
+
 ## 11. Safety and privacy
 All scans and actions occur locally. The application does not upload media, require accounts, or use telemetry. Symlinked files and folders, Git folders, virtual environments and existing cleaner backup directories are excluded from recursive scans. Filename similarity is not proof that contents are identical. Review the preview when files may represent distinct versions or edits.
 
@@ -79,4 +81,4 @@ Issues: https://github.com/DimitrisLai/Duplicate-Pair-Cleaner/issues. Use only i
 
 ## Project status — Feature-complete for 2026
 
-**v3.5.0 is the final planned feature release for 2026.** No further feature updates or scheduled releases are planned through December 31, 2026. The public, MIT-licensed repository remains active for contributions and critical fixes. New features may be considered again in 2027.
+**v3.5.1 is the final planned feature release for 2026.** No further feature updates or scheduled releases are planned through December 31, 2026. The public, MIT-licensed repository remains active for contributions and critical fixes. New features may be considered again in 2027.

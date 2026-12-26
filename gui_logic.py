@@ -8,7 +8,7 @@ from pathlib import Path
 from threading import Event
 import file_pair_cleaner as core
 
-APP_VERSION = '3.5.0'
+APP_VERSION = '3.5.1'
 
 @dataclass(frozen=True)
 class ScanResult:

@@ -232,7 +232,7 @@ class PairCleanerTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output, self.assertRaises(SystemExit) as result:
             c.main(['--version'])
         self.assertEqual(0, result.exception.code)
-        self.assertIn('3.5.0', output.getvalue())
+        self.assertIn('3.5.1', output.getvalue())
 
     def test_skip_git_and_virtualenv_directories(self):
         self.put('.git/Song.mp3', '.git/Song(1).mp3',
@@ -253,6 +253,64 @@ class PairCleanerTests(unittest.TestCase):
                              '--companion-ext', 'srt', '--preview'])
         self.assertEqual(0, result)
         self.assertEqual({'Clip.mp4', 'Clip(1).mp4', 'Clip(1).srt'}, self.names())
+
+    def test_interruption_after_each_completed_move_restores_bytes(self):
+        real = Path.rename
+        for stop in range(1, 6):
+            with self.subTest(move=stop), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                expected = {'Song.mp3': b'original', 'Song(1).mp3': b'main', 'Song(1).lrc': b'lyrics'}
+                for name, payload in expected.items():
+                    (root / name).write_bytes(payload)
+                groups, changes, _ = c.build_plan(root, False)
+                calls = 0
+
+                def interrupt_after_move(src, dst):
+                    nonlocal calls
+                    calls += 1
+                    result = real(src, dst)
+                    if calls == stop:
+                        raise KeyboardInterrupt()
+                    return result
+
+                with patch.object(Path, 'rename', interrupt_after_move):
+                    with self.assertRaises(KeyboardInterrupt):
+                        c.apply_plan(root, groups, changes, c.PairType())
+                self.assertEqual(expected, {p.name: p.read_bytes() for p in root.iterdir()})
+
+    def test_rollback_preserves_occupied_original_and_identifies_backup(self):
+        self.put('Song.mp3', 'Song(1).mp3', 'Song(1).lrc')
+        groups, changes, _ = c.build_plan(self.folder, False)
+        real = Path.rename
+
+        def occupy(src, dst):
+            real(src, dst)
+            src.write_bytes(b'new arrival')
+            raise KeyboardInterrupt()
+
+        with patch.object(Path, 'rename', occupy):
+            with self.assertRaisesRegex(RuntimeError, 'Rollback incomplete') as caught:
+                c.apply_plan(self.folder, groups, changes, c.PairType(), permanent=True)
+        backup, = self.folder.glob(c.BACKUP_PREFIX + '*')
+        self.assertIn(str(backup), str(caught.exception))
+        self.assertEqual((self.folder / 'Song.mp3').read_bytes(), b'new arrival')
+        self.assertEqual((backup / 'duplicates' / 'Song.mp3').read_bytes(), b'Song.mp3')
+
+    def test_rollback_never_deletes_untracked_staging_files(self):
+        self.put('Song.mp3', 'Song(1).mp3', 'Song(1).lrc')
+        groups, changes, _ = c.build_plan(self.folder, False)
+
+        def fail_manifest(path, *args, **kwargs):
+            (path.parent / 'temporary' / 'unknown').write_bytes(b'keep me')
+            raise OSError('manifest write failed')
+
+        with patch.object(Path, 'write_text', fail_manifest):
+            with self.assertRaisesRegex(RuntimeError, 'Rollback incomplete'):
+                c.apply_plan(self.folder, groups, changes, c.PairType())
+        backup, = self.folder.glob(c.BACKUP_PREFIX + '*')
+        self.assertEqual((backup / 'temporary' / 'unknown').read_bytes(), b'keep me')
+        for name in ('Song.mp3', 'Song(1).mp3', 'Song(1).lrc'):
+            self.assertEqual((self.folder / name).read_bytes(), name.encode())
 
     def test_ctrl_c_during_rename_rolls_back_every_file(self):
         self.put('Song.mp3', 'Song(1).mp3', 'Song(1).lrc')

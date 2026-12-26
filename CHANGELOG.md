@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.5.1 — Rollback safety update
+- Record each move before executing it so an interruption immediately after the move is recoverable.
+- Preserve files when restoration is uncertain and identify the recovery folder in the error.
+- Test interruptions at every move, occupied original names and unexpected staging files.
+
 ## v3.5.0 — 2026-10-23 — Final planned feature release for 2026
 - Restores the last valid folder, main/companion extensions, preset, and recursive choice without auto-scanning.
 - Adds cooperative **Cancel scan** during preview and safely cancels before closing; never commits partial plans.

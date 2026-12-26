@@ -18,7 +18,7 @@ import shutil
 import sys
 import uuid
 
-VERSION = "3.5.0"
+VERSION = "3.5.1"
 BACKUP_PREFIX = "_File_Pair_Cleaner_Backup_"
 OLD_BACKUP_PREFIX = "_MP3_LRC_Backup_"
 # Numbered-copy suffixes at the END of a stem only. (Live), (2026), etc. are untouched.
@@ -335,24 +335,34 @@ def apply_plan(folder: Path, groups: list[Group], changes: list[Change], types: 
     moved: list[tuple[Path, Path]] = []
     staged: list[tuple[Path, Path, Path]] = []
     finished: list[tuple[Path, Path]] = []
+    # Record intent before the syscall. Ctrl+C can arrive after the OS has
+    # moved a file but before Python has executed even one more instruction.
+    journal: list[tuple[Path, Path, os.stat_result]] = []
+
+    def move(source: Path, target: Path) -> None:
+        journal.append((source, target, source.lstat()))
+        source.rename(target)
+
+    manifest_path = backup / "manifest.json"
+    writing_manifest = False
     try:
         for action in changes:
             if action.action != "backup":
                 continue
             saved = discarded_dir / action.source.relative_to(folder)
             saved.parent.mkdir(parents=True, exist_ok=True)
-            action.source.rename(saved)
+            move(action.source, saved)
             moved.append((saved, action.source))
         for index, action in enumerate(x for x in changes if x.action == "rename"):
             tmp = staging_dir / f"{index:06d}_{uuid.uuid4().hex}{action.source.suffix}"
-            action.source.rename(tmp)
+            move(action.source, tmp)
             staged.append((tmp, action.source, action.target))
         for tmp, original, destination in staged:
             # Case-insensitive occupancy check prevents unintended overwrites on Windows.
             if any(p.name.casefold() == destination.name.casefold()
                    for p in destination.parent.iterdir()):
                 raise RuntimeError(f"Rename destination became occupied: {destination}")
-            tmp.rename(destination)
+            move(tmp, destination)
             finished.append((destination, original))
 
         # Verify the final files exist before recording a successful run.
@@ -370,36 +380,55 @@ def apply_plan(folder: Path, groups: list[Group], changes: list[Change], types: 
             "renamed": [{"original": relative(original, folder),
                          "final": relative(final, folder)} for final, original in finished],
         }
-        (backup / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-        shutil.rmtree(staging_dir)
-    except BaseException:
-        # This also covers Ctrl+C (KeyboardInterrupt), not just OSError.
-        # An abrupt power loss cannot be rolled back automatically.
+        writing_manifest = True
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    except BaseException as failure:
+        # Undo final placement before staging and backup. A failed syscall
+        # can leave the original intact and an unrelated file at the target.
         errors = []
-        for final, original in reversed(finished):
+        for source, target, identity in reversed(journal):
             try:
-                final.rename(original)
+                try:
+                    current = source.lstat()
+                except FileNotFoundError:
+                    current = None
+                if current is not None:
+                    if os.path.samestat(current, identity):
+                        continue  # interrupted before the move
+                    raise FileExistsError(f"Original path occupied: {source}")
+                if not os.path.samestat(target.lstat(), identity):
+                    raise OSError(f"File identity changed: {target}")
+                if os.name == "nt":
+                    target.rename(source)  # Windows refuses replacement
+                else:
+                    # POSIX rename can replace a new arrival. Link first:
+                    # if unavailable, keep the file and report its location.
+                    os.link(target, source, follow_symlinks=False)
+                    target.unlink()
             except OSError as exc:
-                errors.append(f"{final}: {exc}")
-        for temp, original, _ in reversed(staged):
-            if temp.exists():
-                try:
-                    temp.rename(original)
-                except OSError as exc:
-                    errors.append(f"{temp}: {exc}")
-        for saved, original in reversed(moved):
-            if saved.exists():
-                try:
-                    saved.rename(original)
-                except OSError as exc:
-                    errors.append(f"{saved}: {exc}")
+                errors.append(f"{target} -> {source}: {exc}")
+        if not errors:
+            try:
+                if writing_manifest:
+                    manifest_path.unlink(missing_ok=True)
+                # Never recursively delete a recovery tree on failure.
+                # rmdir refuses even an unexpected, untracked file.
+                for directory, _, _ in os.walk(backup, topdown=False):
+                    Path(directory).rmdir()
+            except OSError as exc:
+                errors.append(str(exc))
         if errors:
-            print("WARNING: Some files could not be restored. Inspect:", backup)
-            for error in errors:
-                print(" -", error)
-        else:
-            shutil.rmtree(backup)
+            raise RuntimeError(
+                f"Rollback incomplete. Keep and inspect {backup} before retrying.\n"
+                + "\n".join(errors)
+            ) from failure
         raise
+
+    # Only remove empty staging after committing. Keep it on any uncertainty.
+    try:
+        staging_dir.rmdir()
+    except OSError as exc:
+        raise RuntimeError(f"Cleanup applied. Inspect remaining files in {backup}: {exc}") from exc
 
     if permanent:
         # Explicit CLI option only. No permanent-delete option in supplied BAT launchers.

@@ -1,4 +1,4 @@
-name: Windows GUI v3.5.0 — final 2026 build and release
+name: Windows GUI v3.5.1 — rollback safety update
 on:
   push:
     branches: [main]
@@ -74,7 +74,7 @@ jobs:
           python - <<'PY'
           from pypdf import PdfReader
           from pathlib import Path
-          pdf=Path('dist/Duplicate-Pair-Cleaner-v3.5.0-User-Manual.pdf')
+          pdf=Path('dist/Duplicate-Pair-Cleaner-v3.5.1-User-Manual.pdf')
           assert pdf.stat().st_size > 50000, 'PDF unexpectedly small'
           assert len(PdfReader(str(pdf)).pages)==9, 'Expected nine full manual pages'
           print('Nine-page manual validated')
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: documentation
-          path: dist/Duplicate-Pair-Cleaner-v3.5.0-User-Manual.pdf
+          path: dist/Duplicate-Pair-Cleaner-v3.5.1-User-Manual.pdf
           if-no-files-found: error
   release:
     name: Publish portable application and PDF
@@ -104,25 +104,28 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile,ZIP_DEFLATED
           root=Path('stage')
-          out=Path('Duplicate-Pair-Cleaner-v3.5.0-Windows-Portable.zip')
+          out=Path('Duplicate-Pair-Cleaner-v3.5.1-Windows-Portable.zip')
           with ZipFile(out,'w',ZIP_DEFLATED,compresslevel=7) as z:
               for p in (root/'DuplicatePairCleaner').rglob('*'):
                   if p.is_file(): z.write(p, p.relative_to(root).as_posix())
               for item in ('LICENSE','README.md','docs/GUI_USER_GUIDE.md'):
                   z.write(item,item)
-              z.write(root/'Duplicate-Pair-Cleaner-v3.5.0-User-Manual.pdf',
-                      'Duplicate-Pair-Cleaner-v3.5.0-User-Manual.pdf')
+              z.write(root/'Duplicate-Pair-Cleaner-v3.5.1-User-Manual.pdf',
+                      'Duplicate-Pair-Cleaner-v3.5.1-User-Manual.pdf')
           with ZipFile(out) as z:
               assert z.testzip() is None and 'DuplicatePairCleaner/DuplicatePairCleaner.exe' in z.namelist()
           print('Portable bundle ready:',out.stat().st_size)
           PY
       - name: Generate source ZIP and release SHA-256 checksums
         run: |
-          git archive --format=zip --output Duplicate-Pair-Cleaner-v3.5.0-Source.zip HEAD
-          sha256sum Duplicate-Pair-Cleaner-v3.5.0-Windows-Portable.zip Duplicate-Pair-Cleaner-v3.5.0-Source.zip stage/Duplicate-Pair-Cleaner-v3.5.0-User-Manual.pdf | sed 's#stage/##' > SHA256SUMS.txt
+          git archive --format=zip --output Duplicate-Pair-Cleaner-v3.5.1-Source.zip HEAD
+          sha256sum Duplicate-Pair-Cleaner-v3.5.1-Windows-Portable.zip Duplicate-Pair-Cleaner-v3.5.1-Source.zip stage/Duplicate-Pair-Cleaner-v3.5.1-User-Manual.pdf | sed 's#stage/##' > SHA256SUMS.txt
+          cp stage/*.pdf .
+          sha256sum -c SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Publish v3.5.0
+      - name: Publish v3.5.1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v3.5.0 Duplicate-Pair-Cleaner-v3.5.0-Windows-Portable.zip Duplicate-Pair-Cleaner-v3.5.0-Source.zip SHA256SUMS.txt stage/Duplicate-Pair-Cleaner-v3.5.0-User-Manual.pdf --target "$GITHUB_SHA" --title 'Duplicate Pair Cleaner v3.5.0 - Final Feature Release 2026' --notes-file docs/RELEASE_NOTES_v3.5.0.md --latest
+          gh release create v3.5.1 Duplicate-Pair-Cleaner-v3.5.1-Windows-Portable.zip Duplicate-Pair-Cleaner-v3.5.1-Source.zip SHA256SUMS.txt stage/Duplicate-Pair-Cleaner-v3.5.1-User-Manual.pdf --target "$GITHUB_SHA" --title 'Duplicate Pair Cleaner v3.5.1 - Rollback safety update' --notes-file docs/RELEASE_NOTES_v3.5.1.md --latest
+          gh release view v3.5.1 --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'

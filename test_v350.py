@@ -26,8 +26,8 @@ class FinalReleaseTests(unittest.TestCase):
             p.write_bytes(name.encode())
 
     def test_version(self):
-        self.assertEqual(APP_VERSION,'3.5.0')
-        self.assertEqual(core.VERSION,'3.5.0')
+        self.assertEqual(APP_VERSION,'3.5.1')
+        self.assertEqual(core.VERSION,'3.5.1')
 
     def test_round_trip_prefs_and_theme(self):
         cfg=self.root/'prefs/settings.json'

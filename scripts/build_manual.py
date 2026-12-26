@@ -15,7 +15,7 @@ from reportlab.platypus import Paragraph
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'dist'
 OUT.mkdir(exist_ok=True)
-PDF=OUT/'Duplicate-Pair-Cleaner-v3.5.0-User-Manual.pdf'
+PDF=OUT/'Duplicate-Pair-Cleaner-v3.5.1-User-Manual.pdf'
 W,H=A4
 NAVY=HexColor('#0B172B');DARK=HexColor('#142A43');TEAL=HexColor('#07988B')
 INK=HexColor('#1A2B3F');MUTED=HexColor('#66788B');PALE=HexColor('#F2F6F8')
@@ -31,7 +31,7 @@ else:
     REG='Helvetica';BOLD='Helvetica-Bold';MONO='Courier'
 
 c=canvas.Canvas(PDF.as_posix(),pagesize=A4,pageCompression=1)
-c.setTitle('Duplicate Pair Cleaner v3.5.0 — Windows GUI User Manual')
+c.setTitle('Duplicate Pair Cleaner v3.5.1 — Windows GUI User Manual')
 c.setAuthor('DimitrisLai')
 c.setSubject('Complete illustrated manual for the final Duplicate Pair Cleaner Windows GUI')
 LEFT=46;RIGHT=W-46;WIDTH=RIGHT-LEFT
@@ -53,7 +53,7 @@ def rule(y):
 def header(num,title,kicker):
     c.setFillColor(NAVY);c.rect(0,H-67,W,67,fill=1,stroke=0)
     label(LEFT,H-26,'DUPLICATE PAIR CLEANER',10,white,True)
-    label(RIGHT-119,H-26,'WINDOWS GUI   ·   v3.5.0',7.6,CYAN)
+    label(RIGHT-119,H-26,'WINDOWS GUI   ·   v3.5.1',7.6,CYAN)
     label(LEFT,H-109,kicker.upper(),8,TEAL,True)
     label(LEFT,H-145,title,21,NAVY,True)
     c.setStrokeColor(TEAL);c.setLineWidth(2.1);c.line(LEFT,H-158,LEFT+61,H-158)
@@ -93,7 +93,7 @@ label(LEFT,H-407,'Review changes before they happen.',11,HexColor('#B9CCD7'))
 rule_color=HexColor('#4B8089');c.setStrokeColor(rule_color);c.setLineWidth(2);c.line(LEFT,H-457,LEFT+110,H-457)
 label(LEFT,H-493,'REAL WINDOWS DESKTOP APP',9,CYAN,True)
 label(LEFT,H-513,'Folder browser  /  Grouped previews  /  Safe backups',9,HexColor('#C8DBE4'))
-label(LEFT,91,'VERSION 3.5.0    ·    OCTOBER 2026    ·    MIT LICENSE',9,CYAN,True)
+label(LEFT,91,'VERSION 3.5.1    ·    DECEMBER 2026    ·    MIT LICENSE',9,CYAN,True)
 label(LEFT,66,'Created by DimitrisLai',9,HexColor('#D2E4EA'))
 new_page()
 
@@ -119,7 +119,7 @@ header(3,'Install and launch','quick start')
 y=H-184
 y=info_box(y,'NO PYTHON INSTALLATION REQUIRED','The Windows portable ZIP contains a compiled executable and its support files. Extract everything first, then start the EXE.',height=86)-25
 for idx,(title,body) in enumerate([
-('Download the portable ZIP','Open GitHub v3.5.0 Releases and download the Windows-Portable ZIP.'),
+('Download the portable ZIP','Open GitHub v3.5.1 Releases and download the Windows-Portable ZIP.'),
 ('Extract all files','Right-click the ZIP and choose Extract All. Keep the DuplicatePairCleaner folder intact.'),
 ('Launch the application','Double-click DuplicatePairCleaner.exe inside the extracted DuplicatePairCleaner folder.'),
 ('Choose your folder','Click Browse or paste a path. Your last valid folder and extensions are remembered.'),
@@ -180,7 +180,7 @@ y=para('After preview, <b>Apply cleanup</b> opens a confirmation showing only in
 y=codepanel(y,'C:/Music/\n  Song.mp3\n  Song.lrc\n  _File_Pair_Cleaner_Backup_20261021_123000_123456/\n    manifest.json\n    duplicates/\n      Song.mp3',height=153)
 y=section(y,'What is inside the backup?','Extra files are moved under duplicates/. The JSON manifest records their original paths and all rename operations. Use Open last backup from the GUI after the cleanup.')
 y=section(y,'How to restore','Close other programs, read manifest.json, check for occupied final names and copy the selected original files back. There is no automatic restore button.')
-y=info_box(y,'INTERRUPTION SAFETY','The application rechecks selected files and refuses occupied destinations. Excluded groups are untouched. Best-effort rollback is attempted after failures; abrupt power loss can still require manual recovery.',height=87)
+y=info_box(y,'INTERRUPTION SAFETY','If rollback is incomplete, keep the dated backup shown in the error. Check duplicates/ and temporary/ before retrying. An interrupted run may lack a manifest. Power loss may require manual recovery.',height=87)
 new_page()
 
 # Page 8
@@ -200,7 +200,7 @@ new_page()
 # Page 9
 header(9,'Project and release information','open source')
 y=H-188
-y=para('<b>Duplicate Pair Cleaner 3.5.0</b> is open-source software by DimitrisLai. The core matching algorithm is preserved; v3.5 adds remembered settings, safe scan cancellation, selective groups and Light/Dark/System appearance.',LEFT,y,size=10,leading=17)-30
+y=para('<b>Duplicate Pair Cleaner 3.5.1</b> is open-source software by DimitrisLai. The core matching algorithm is preserved; v3.5 adds remembered settings, safe scan cancellation, selective groups and Light/Dark/System appearance.',LEFT,y,size=10,leading=17)-30
 for title,desc in [
 ('Source and license','MIT License. All Python source, tests, build scripts, workflows and release notes are published on GitHub.'),
 ('Technical requirements','For the Windows portable EXE, Python is included in the bundle. Source version requires Python 3.10+ with Tkinter.'),
@@ -211,6 +211,6 @@ y-=5
 panel(LEFT,y-106,WIDTH,106,PALE)
 label(LEFT+17,y-26,'OFFICIAL PROJECT',11,TEAL,True)
 label(LEFT+17,y-49,'github.com/DimitrisLai/Duplicate-Pair-Cleaner',9.2,INK)
-label(LEFT+17,y-76,'FEATURE-COMPLETE 2026  ·  3.5.0  ·  MIT',9,INK,True)
+label(LEFT+17,y-76,'FEATURE-COMPLETE 2026  ·  3.5.1  ·  MIT',9,INK,True)
 c.save()
 print(f'Manual: {PDF} | {PDF.stat().st_size} bytes')
