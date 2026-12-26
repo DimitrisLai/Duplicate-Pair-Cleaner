@@ -16,7 +16,7 @@ Duplicate Pair Cleaner consolidates numbered duplicates like `Song(1).mp3` while
 
 ## Project status — Feature-complete for 2026
 
-**v3.5.0 is the final planned feature release for 2026.** As of October 23, 2026, no further feature updates or scheduled releases are planned through **December 31, 2026**.
+**v3.5.1 is the final planned feature release for 2026.**
 
 The project remains **public, available to download, and MIT-licensed**. Issues and pull requests can still be submitted, but there is no commitment to a feature roadmap or a regular update schedule. Important security or critical bug fixes, compatibility corrections, or code-signing changes may be published if necessary. Development may be reconsidered in **2027**.
 
